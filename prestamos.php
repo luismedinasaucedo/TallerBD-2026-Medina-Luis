@@ -31,6 +31,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $fechaPrevistaSql .= ':00';
             }
 
+            // Validar que la fecha prevista sea válida y posterior a la fecha/hora actual
+            $fechaObj = DateTimeImmutable::createFromFormat(
+                'Y-m-d H:i:s',
+                $fechaPrevistaSql
+            );
+
+            if (!$fechaObj || $fechaObj <= new DateTimeImmutable()) {
+                throw new Exception(
+                    'La fecha de devolución debe ser posterior a la fecha actual.'
+                );
+            }
+
             // Iniciar transacción atómica
             $pdo->beginTransaction();
 
