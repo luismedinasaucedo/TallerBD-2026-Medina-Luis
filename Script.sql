@@ -162,7 +162,7 @@ INSERT IGNORE INTO categorias (nombre, descripcion) VALUES
 ('Adaptadores y Accesorios', 'Convertidores HDMI-VGA, extensiones y cables de red');
 
 -- 3. USUARIOS DEL SISTEMA
--- Contraseña para ambos: admin123 (password) y consulta123 (secret)
+-- Contraseña para ambos: admin (password) y invitado (secret)
 INSERT IGNORE INTO usuarios (num_empleado, nombre_completo, username, password_hash, rol, activo) VALUES
 ('SOP-001', 'Administrador TI', 'admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'administrador', 1),
 ('SOP-002', 'Laura Méndez (Consulta)', 'invitado', '$2y$10$TKh8H1.PfQx37YgCzwiKb.KjNyWgaHb9cbcoQgdIVFlYg7B77UdFm', 'consulta', 1);
