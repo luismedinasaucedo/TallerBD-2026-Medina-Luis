@@ -1,10 +1,10 @@
 <?php
 session_start();
-require_once 'config/conexion.php';
+require_once __DIR__ . '/../config/conexion.php';
 
 // Si ya inició sesión, mandarlo directo al panel
 if (isset($_SESSION['id_usuario'])) {
-    header('Location: index.php');
+    header('Location: inicio.php');
     exit;
 }
 
@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['username']   = $usuario['username'];
             $_SESSION['rol']        = $usuario['rol'];
 
-            header('Location: index.php');
+            header('Location: inicio.php');
             exit;
         } else {
             $error = 'Usuario o contraseña incorrectos, o cuenta inactiva.';
@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Iniciar Sesión | Control de Préstamos TI</title>
-    <link rel="stylesheet" href="css/estilos.css">
+    <link rel="stylesheet" href="../css/estilos.css">
 </head>
 <body class="login-pagina">
 

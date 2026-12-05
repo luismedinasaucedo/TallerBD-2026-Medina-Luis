@@ -1,6 +1,6 @@
 <?php
-require_once 'config/auth.php';
-require_once 'config/conexion.php';
+require_once __DIR__ . '/../config/conexion.php';
+require_once __DIR__ . '/../config/auth.php';
 
 $mensaje = '';
 $tipoMensaje = ''; // 'exito' o 'error'
@@ -89,12 +89,12 @@ $usuarios = $pdo->query("SELECT id_usuario, num_empleado, nombre_completo, usern
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Catálogos y Usuarios | Control de Préstamos TI</title>
-    <link rel="stylesheet" href="css/estilos.css">
+    <link rel="stylesheet" href="../css/estilos.css">
 </head>
 <body>
 <header class="navbar">
     <div class="navbar-contenedor">
-        <a href="index.php" class="marca">
+        <a href="inicio.php" class="marca">
             <span class="marca-icono">TI</span>
             <div class="marca-texto">
                 <h1>Control de Préstamos</h1>
@@ -103,7 +103,7 @@ $usuarios = $pdo->query("SELECT id_usuario, num_empleado, nombre_completo, usern
         </a>
         <button class="btn-menu-movil" id="btnMenuMovil" aria-label="Abrir menú">&#9776; Menú</button>
         <ul class="nav-enlaces" id="navEnlaces">
-            <li><a href="index.php">Inicio y Consultas</a></li>
+            <li><a href="inicio.php">Inicio y Consultas</a></li>
             <li><a href="prestamos.php">Préstamos y Devoluciones</a></li>
             <li><a href="equipos.php">Equipos</a></li>
             <li><a href="solicitantes.php">Solicitantes</a></li>
@@ -291,6 +291,6 @@ $usuarios = $pdo->query("SELECT id_usuario, num_empleado, nombre_completo, usern
     </section>
 </main>
 
-<script src="js/app.js"></script>
+<script src="../js/app.js"></script>
 </body>
 </html>
