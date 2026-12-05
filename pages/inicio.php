@@ -24,9 +24,10 @@ $kpiPrestamos = $pdo->query("
     FROM prestamos
 ")->fetch();
 
-// Consulta 3 y 4: Préstamos activos y vencidos con datos legibles (JOIN)
+// Consulta 3 y 4: Préstamos activos y vencidos con datos legibles (JOIN + Función almacenada)
 $prestamosSeguimiento = $pdo->query("
     SELECT p.estado_prestamo, p.fecha_prestamo, p.fecha_prevista_devolucion,
+           fn_dias_retraso(p.id_prestamo) AS dias_retraso,
            e.codigo_inventario, e.descripcion AS equipo,
            s.nombre_completo AS solicitante,
            d.nombre AS departamento,
@@ -164,6 +165,7 @@ $equiposResumen = $pdo->query("
                                 <td>
                                     <span class="badge badge-<?= htmlspecialchars($ps['estado_prestamo']) ?>">
                                         <?= htmlspecialchars(ucfirst($ps['estado_prestamo'])) ?>
+                                        <?= (int)$ps['dias_retraso'] > 0 ? ' (' . (int)$ps['dias_retraso'] . ' d)' : '' ?>
                                     </span>
                                 </td>
                             </tr>

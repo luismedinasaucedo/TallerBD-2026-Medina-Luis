@@ -77,62 +77,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $mensaje = 'Préstamo registrado correctamente y equipo marcado como prestado.';
             $tipoMensaje = 'exito';
 
-        } elseif ($accion === 'registrar_devolucion') {
-            $idPrestamo            = (int)($_POST['id_prestamo'] ?? 0);
-            $condicionDevolucion   = trim($_POST['condicion_devolucion'] ?? '');
-            $requiereMantenimiento = isset($_POST['requiere_mantenimiento']) ? 1 : 0;
+            } elseif ($accion === 'registrar_devolucion') {
+                $idPrestamo            = (int)($_POST['id_prestamo'] ?? 0);
+                $condicionDevolucion   = trim($_POST['condicion_devolucion'] ?? '');
+                $requiereMantenimiento = isset($_POST['requiere_mantenimiento']) ? 1 : 0;
 
-            if ($idPrestamo <= 0 || $condicionDevolucion === '') {
-                throw new Exception('Selecciona un préstamo activo e indica la condición de retorno.');
+                if ($idPrestamo <= 0 || $condicionDevolucion === '') {
+                    throw new Exception('Selecciona un préstamo activo e indica la condición de retorno.');
+                }
+
+                $stmtSp = $pdo->prepare("CALL sp_registrar_devolucion(:id_prestamo, :id_recibe, :condicion, :mant)");
+                $stmtSp->execute([
+                    ':id_prestamo' => $idPrestamo,
+                    ':id_recibe'   => (int)$_SESSION['id_usuario'],
+                    ':condicion'   => $condicionDevolucion,
+                    ':mant'        => $requiereMantenimiento
+                ]);
+                $stmtSp->closeCursor();
+
+                $mensaje = ($requiereMantenimiento === 1)
+                    ? 'Devolución registrada. El equipo fue enviado a Mantenimiento.'
+                    : 'Devolución registrada correctamente. El equipo vuelve a estar Disponible.';
+                $tipoMensaje = 'exito';
             }
-
-            // Iniciar transacción atómica
-            $pdo->beginTransaction();
-
-            // Bloquear préstamo activo
-            $stmtPr = $pdo->prepare("SELECT id_equipo, estado_prestamo FROM prestamos WHERE id_prestamo = :id FOR UPDATE");
-            $stmtPr->execute([':id' => $idPrestamo]);
-            $prestamo = $stmtPr->fetch();
-
-            if (!$prestamo) {
-                throw new Exception('El préstamo seleccionado no existe.');
-            }
-            if ($prestamo['estado_prestamo'] === 'devuelto') {
-                throw new Exception('Este préstamo ya fue cerrado anteriormente.');
-            }
-
-            // 1. Cerrar el préstamo conservando historial
-            $stmtCierre = $pdo->prepare("UPDATE prestamos
-                SET id_usuario_recibe = :recibe,
-                    fecha_devolucion_real = NOW(),
-                    estado_prestamo = 'devuelto',
-                    condicion_devolucion = :cond,
-                    requiere_mantenimiento = :mant
-                WHERE id_prestamo = :id");
-            $stmtCierre->execute([
-                ':recibe' => (int)$_SESSION['id_usuario'],
-                ':cond'   => $condicionDevolucion,
-                ':mant'   => $requiereMantenimiento,
-                ':id'     => $idPrestamo
-            ]);
-
-            // 2. Actualizar estado y condición física del equipo
-            $nuevoEstadoEquipo = ($requiereMantenimiento === 1) ? 'mantenimiento' : 'disponible';
-            $stmtEqUpd = $pdo->prepare("UPDATE equipos 
-                SET estado = :estado, condicion_fisica = :cond 
-                WHERE id_equipo = :id_eq");
-            $stmtEqUpd->execute([
-                ':estado' => $nuevoEstadoEquipo,
-                ':cond'   => $condicionDevolucion,
-                ':id_eq'  => (int)$prestamo['id_equipo']
-            ]);
-
-            $pdo->commit();
-            $mensaje = ($requiereMantenimiento === 1)
-                ? 'Devolución registrada. El equipo fue enviado a Mantenimiento.'
-                : 'Devolución registrada correctamente. El equipo vuelve a estar Disponible.';
-            $tipoMensaje = 'exito';
-        }
     } catch (PDOException $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
