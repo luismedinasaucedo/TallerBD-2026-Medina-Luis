@@ -9,7 +9,7 @@ USE `db_inventario-21`;
 -- ----------------------------------------------------------------------------
 -- 1. TABLA: departamentos
 -- ----------------------------------------------------------------------------
-CREATE TABLE departamentos (
+CREATE TABLE IF NOT EXISTS departamentos (
     id_departamento INT UNSIGNED AUTO_INCREMENT,
     nombre VARCHAR(100) NOT NULL,
     
@@ -21,7 +21,7 @@ CREATE TABLE departamentos (
 -- ----------------------------------------------------------------------------
 -- 2. TABLA: categorias
 -- ----------------------------------------------------------------------------
-CREATE TABLE categorias (
+CREATE TABLE IF NOT EXISTS categorias (
     id_categoria INT UNSIGNED AUTO_INCREMENT,
     nombre VARCHAR(80) NOT NULL,
     descripcion VARCHAR(255) NULL,
@@ -34,7 +34,7 @@ CREATE TABLE categorias (
 -- ----------------------------------------------------------------------------
 -- 3. TABLA: usuarios
 -- ----------------------------------------------------------------------------
-CREATE TABLE usuarios (
+CREATE TABLE IF NOT EXISTS usuarios (
     id_usuario INT UNSIGNED AUTO_INCREMENT,
     num_empleado VARCHAR(30) NOT NULL,
     nombre_completo VARCHAR(120) NOT NULL,
@@ -52,7 +52,7 @@ CREATE TABLE usuarios (
 -- ----------------------------------------------------------------------------
 -- 4. TABLA: solicitantes
 -- ----------------------------------------------------------------------------
-CREATE TABLE solicitantes (
+CREATE TABLE IF NOT EXISTS solicitantes (
     id_solicitante INT UNSIGNED AUTO_INCREMENT,
     numero_control VARCHAR(30) NOT NULL,
     nombre_completo VARCHAR(120) NOT NULL,
@@ -71,7 +71,7 @@ CREATE TABLE solicitantes (
 -- ----------------------------------------------------------------------------
 -- 5. TABLA: equipos
 -- ----------------------------------------------------------------------------
-CREATE TABLE equipos (
+CREATE TABLE IF NOT EXISTS equipos (
     id_equipo INT UNSIGNED AUTO_INCREMENT,
     codigo_inventario VARCHAR(50) NOT NULL,
     numero_serie VARCHAR(80) NULL,
@@ -96,7 +96,7 @@ CREATE TABLE equipos (
 -- ----------------------------------------------------------------------------
 -- 6. TABLA: prestamos
 -- ----------------------------------------------------------------------------
-CREATE TABLE prestamos (
+CREATE TABLE IF NOT EXISTS prestamos (
     id_prestamo INT UNSIGNED AUTO_INCREMENT,
     id_equipo INT UNSIGNED NOT NULL,
     id_solicitante INT UNSIGNED NOT NULL,
@@ -137,10 +137,10 @@ CREATE TABLE prestamos (
 -- ----------------------------------------------------------------------------
 -- ÍNDICES ADICIONALES PARA OPTIMIZAR CONSULTAS FRECUENTES
 -- ----------------------------------------------------------------------------
-CREATE INDEX idx_equipos_estado ON equipos (estado);
-CREATE INDEX idx_prestamos_estado ON prestamos (estado_prestamo);
-CREATE INDEX idx_prestamos_fecha_prevista ON prestamos (fecha_prevista_devolucion);
-CREATE INDEX idx_solicitantes_nombre ON solicitantes (nombre_completo);
+CREATE INDEX IF NOT EXISTS idx_equipos_estado ON equipos (estado);
+CREATE INDEX IF NOT EXISTS idx_prestamos_estado ON prestamos (estado_prestamo);
+CREATE INDEX IF NOT EXISTS idx_prestamos_fecha_prevista ON prestamos (fecha_prevista_devolucion);
+CREATE INDEX IF NOT EXISTS idx_solicitantes_nombre ON solicitantes (nombre_completo);
 
 -- ============================================================================
 -- DATOS INICIALES (SEED)
@@ -230,3 +230,51 @@ SELECT * FROM (
         0
 ) AS tmp
 WHERE NOT EXISTS (SELECT 1 FROM prestamos);
+
+-- ============================================================================
+-- TRIGGERS DE VALIDACIÓN Y SINCRONIZACIÓN DE ESTADOS
+-- ============================================================================
+DELIMITER //
+
+-- 1. Impide registrar un préstamo si el equipo no está disponible (incluso desde consola/HeidiSQL)
+CREATE OR REPLACE TRIGGER trg_prestamos_before_insert
+BEFORE INSERT ON prestamos
+FOR EACH ROW
+BEGIN
+    DECLARE v_estado VARCHAR(20);
+
+    SELECT estado INTO v_estado
+    FROM equipos
+    WHERE id_equipo = NEW.id_equipo;
+
+    IF v_estado IS NULL OR v_estado <> 'disponible' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Operación rechazada: el equipo seleccionado no se encuentra disponible.';
+    END IF;
+END //
+
+-- 2. Cambia automáticamente el estado del equipo a 'prestado' al insertar un préstamo activo
+CREATE OR REPLACE TRIGGER trg_prestamos_after_insert
+AFTER INSERT ON prestamos
+FOR EACH ROW
+BEGIN
+    IF NEW.estado_prestamo = 'activo' THEN
+        UPDATE equipos
+        SET estado = 'prestado'
+        WHERE id_equipo = NEW.id_equipo;
+    END IF;
+END //
+
+-- 3. Actualiza el equipo a 'disponible' o 'mantenimiento' al cerrar una devolución
+CREATE OR REPLACE TRIGGER trg_prestamos_after_update
+AFTER UPDATE ON prestamos
+FOR EACH ROW
+BEGIN
+    IF OLD.estado_prestamo <> 'devuelto' AND NEW.estado_prestamo = 'devuelto' THEN
+        UPDATE equipos
+        SET estado = IF(NEW.requiere_mantenimiento = 1, 'mantenimiento', 'disponible')
+        WHERE id_equipo = NEW.id_equipo;
+    END IF;
+END //
+
+DELIMITER ;
