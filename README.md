@@ -24,7 +24,7 @@ CREATE DATABASE IF NOT EXISTS `db_inventario-21`
 
 CREATE USER IF NOT EXISTS 'usrdb-21'@'%' IDENTIFIED BY 'm14pp';
 GRANT ALL PRIVILEGES ON `db_inventario-21`.* TO 'usrdb-21'@'%';
-FLUSH PRIVILEGES;referencial y soporte transaccional.
+FLUSH PRIVILEGES;
 ```
 ### 3. Importación de tablas y datos semilla
 Desde la carpeta raíz del proyecto, carga el archivo Script.sql
@@ -35,26 +35,27 @@ Copia el directorio del proyecto en la ruta servida por Apache (/var/www/app-inv
 ### 5. Estructura del Repositorio
 
 ```text
-TallerBD-2026-Medina-Luis/
-├── config/
-│   ├── auth.php          # Guardia de sesión, control de roles y CSRF
-│   └── conexion.php      # Configuración de conexión PDO a MariaDB
-├── css/
-│   └── estilos.css       # Estilos responsivos e indicadores visuales de estado
-├── docs/
-│   ├── DOCUMENTACION_TECNICA.md
-│   └── MANUAL_USUARIO.md
-├── js/
-│   └── app.js            # Menú móvil, filtrado en vivo y carga de equipos en edición
-├── catalogos.php         # Administración de categorías, departamentos y usuarios
-├── equipos.php           # CRUD de equipos tecnológicos y control de estado
-├── index.php             # Tablero general de indicadores y consultas rápidas
-├── login.php             # Autenticación de operadores
-├── logout.php            # Destrucción segura de sesión
-├── prestamos.php         # Operaciones transaccionales de préstamo y devolución
-├── solicitantes.php      # CRUD de solicitantes e historial individual
-├── Script.sql            # Creación de tablas, restricciones, índices y datos semilla
-└── README.md             # Documentación principal del proyecto
+
+    luismedinasaucedo-tallerbd-2026-medina-luis/
+    ├── README.md
+    ├── index.php
+    ├── Script.sql
+    ├── config/
+    │   ├── auth.php
+    │   └── conexion.php
+    ├── css/
+    │   └── estilos.css
+    ├── js/
+    │   └── app.js
+    └── pages/
+        ├── catalogos.php
+        ├── equipos.php
+        ├── inicio.php
+        ├── login.php
+        ├── logout.php
+        ├── prestamos.php
+        └── solicitantes.php
+
 ```
 ### 6. Diagrama Entidad-Relación
 
