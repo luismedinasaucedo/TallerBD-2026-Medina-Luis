@@ -1,4 +1,4 @@
--- ============================================================================
+-- `db_inventario-21`============================================================================
 -- PROYECTO: Sistema de Registro y Control de Préstamos de Equipo Tecnológico
 -- MATERIA: Taller de Base de Datos
 -- AVANCE 1: Estructura de Base de Datos (DDL), Claves y Relaciones
@@ -275,6 +275,92 @@ BEGIN
         SET estado = IF(NEW.requiere_mantenimiento = 1, 'mantenimiento', 'disponible')
         WHERE id_equipo = NEW.id_equipo;
     END IF;
+END //
+
+DELIMITER ;
+
+-- ============================================================================
+-- FUNCIÓN ALMACENADA Y PROCEDIMIENTO ALMACENADO
+-- ============================================================================
+DELIMITER //
+
+-- 1. Función almacenada: calcula los días de retraso de un préstamo vencido
+CREATE OR REPLACE FUNCTION fn_dias_retraso(p_id_prestamo INT UNSIGNED)
+RETURNS INT
+READS SQL DATA
+BEGIN
+    DECLARE v_prevista DATETIME;
+    DECLARE v_referencia DATETIME;
+    DECLARE v_dias INT DEFAULT 0;
+
+    SELECT fecha_prevista_devolucion,
+           COALESCE(fecha_devolucion_real, NOW())
+    INTO v_prevista, v_referencia
+    FROM prestamos
+    WHERE id_prestamo = p_id_prestamo;
+
+    IF v_prevista IS NOT NULL AND v_referencia > v_prevista THEN
+        SET v_dias = GREATEST(1, DATEDIFF(v_referencia, v_prevista));
+    END IF;
+
+    RETURN IFNULL(v_dias, 0);
+END //
+
+-- 2. Procedimiento almacenado: cierra una devolución de forma atómica
+CREATE OR REPLACE PROCEDURE sp_registrar_devolucion(
+    IN p_id_prestamo INT UNSIGNED,
+    IN p_id_usuario_recibe INT UNSIGNED,
+    IN p_condicion_devolucion VARCHAR(150),
+    IN p_requiere_mantenimiento TINYINT(1)
+)
+BEGIN
+    DECLARE v_id_equipo INT UNSIGNED;
+    DECLARE v_estado_actual VARCHAR(20);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    IF p_condicion_devolucion IS NULL OR TRIM(p_condicion_devolucion) = '' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'La condición de devolución es obligatoria.';
+    END IF;
+
+    START TRANSACTION;
+
+    SELECT id_equipo, estado_prestamo
+    INTO v_id_equipo, v_estado_actual
+    FROM prestamos
+    WHERE id_prestamo = p_id_prestamo
+    FOR UPDATE;
+
+    IF v_id_equipo IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'El préstamo seleccionado no existe.';
+    END IF;
+
+    IF v_estado_actual = 'devuelto' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Este préstamo ya fue cerrado anteriormente.';
+    END IF;
+
+    -- Actualiza el préstamo (dispara automáticamente trg_prestamos_after_update)
+    UPDATE prestamos
+    SET id_usuario_recibe = p_id_usuario_recibe,
+        fecha_devolucion_real = NOW(),
+        estado_prestamo = 'devuelto',
+        condicion_devolucion = TRIM(p_condicion_devolucion),
+        requiere_mantenimiento = IF(p_requiere_mantenimiento = 1, 1, 0)
+    WHERE id_prestamo = p_id_prestamo;
+
+    -- Actualiza la condición física del equipo en el inventario
+    UPDATE equipos
+    SET condicion_fisica = TRIM(p_condicion_devolucion)
+    WHERE id_equipo = v_id_equipo;
+
+    COMMIT;
 END //
 
 DELIMITER ;
