@@ -30,7 +30,7 @@ FLUSH PRIVILEGES;
 Desde la carpeta raíz del proyecto, carga el archivo Script.sql
 
 ### 4. Publicación y cuentas de acceso
-Copia el directorio del proyecto en la ruta servida por Apache (/var/www/app-inventario), verifica las credenciales en config/conexion.php e inicia sesión en login.php con cualquiera de las cuentas precargadas:
+Copia el directorio del proyecto en la ruta servida por Apache (/var/www/app-inventario), verifica las credenciales en config/conexion.php e inicia sesión en login.php con cualquiera de las cuentas precargadas:admin / password y invitado / secret
 
 ### 5. Estructura del Repositorio
 
